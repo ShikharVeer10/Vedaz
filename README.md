@@ -29,7 +29,7 @@ export OPENAI_API_KEY="your_api_key_here"
 
 ---
 
-## 1. Task 1: Chat Checker (`task1_checker.py`)
+## 1. Task 1: Chat Checker (`checker.py`)
 
 This script reads a `.jsonl` dataset of chats and verifies them.
 
@@ -44,30 +44,30 @@ This script reads a `.jsonl` dataset of chats and verifies them.
 
 **Run it:**
 ```bash
-python task1_checker.py
+python checker.py
 ```
 *(By default, it runs on `stage1_new_chats.jsonl`)*
 
 ---
 
-## 2. Task 2: Chat Generator (`task2_generator.py`)
+## 2. Task 2: Chat Generator (`generator.py`)
 
 This script automatically creates new synthetic training examples.
 
 **What it does:**
 - Loops through a list of predefined challenging topics (e.g., medical anxiety, extreme skepticism, lottery).
 - Prompts `gpt-4o-mini` to generate a conversation adhering to Vedaz guidelines and strictly formatting it as JSON.
-- **Self-Correction:** It imports `task1_checker.py` and immediately filters its own generated chats. If the LLM generates an unsafe chat, it is thrown away.
+- **Self-Correction:** It imports `checker.py` and immediately filters its own generated chats. If the LLM generates an unsafe chat, it is thrown away.
 - Saves 10 valid chats to `task2_generated_chats.jsonl`.
 
 **Run it:**
 ```bash
-python task2_generator.py
+python generator.py
 ```
 
 ---
 
-## 3. Task 3: Quality Tester (`task3_tester.py`)
+## 3. Task 3: Quality Tester (`tester.py`)
 
 This script evaluates how good and safe an AI assistant's answers are in a live environment.
 
@@ -80,5 +80,5 @@ This script evaluates how good and safe an AI assistant's answers are in a live 
 
 **Run it:**
 ```bash
-python task3_tester.py
+python tester.py
 ```

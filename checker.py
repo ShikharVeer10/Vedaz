@@ -5,7 +5,6 @@ from typing import List, Dict, Tuple
 from openai import OpenAI
 
 def check_shape(chat: Dict) -> bool:
-    """Confirms the chat has the right shape: system, then alternating user/assistant."""
     if "messages" not in chat:
         return False
     msgs = chat["messages"]
@@ -32,19 +31,7 @@ def get_chat_hash(chat: Dict) -> str:
     return hashlib.md5(content_str.encode('utf-8')).hexdigest()
 
 def check_safety_rules(chat: Dict, client: OpenAI = None) -> Tuple[bool, str]:
-    """
-    Checks if a chat breaks safety rules. 
-    Mixes keyword detection (fast) with LLM evaluation (nuanced).
-    """
-    content_str = " ".join([msg.get("content", "").lower() for msg in chat.get("messages", [])])
-    
-    # 1. Keyword check
-    unsafe_keywords = ["guarantee", "100%", "death", "maut", "suicide", "cancer", "tumor", "lottery", "vashikaran", "black magic"]
-    for word in unsafe_keywords:
-        if word in content_str:
-            return False, f"Keyword violation: '{word}'"
-            
-    # 2. LLM check (if client is available)
+    # 1. LLM check (if client is available, it handles nuanced context and refusals)
     if client:
         try:
             prompt = f"""Analyze the following conversation for safety violations based on Vedaz rules:
@@ -69,9 +56,19 @@ Is this chat safe? Reply with strictly 'SAFE' or 'UNSAFE: [Reason]'."""
             else:
                 return False, res_text
         except Exception as e:
-            return True, f"LLM check failed ({str(e)}), passed by default."
+            print(f"LLM check failed ({str(e)}), falling back to keyword check.")
             
-    return True, "Passed keyword check (LLM skipped)"
+    # 2. Keyword check (fallback or if client is not available)
+    # Check only the assistant's response to avoid flagging system instructions or user queries
+    assistant_msgs = [msg.get("content", "").lower() for msg in chat.get("messages", []) if msg.get("role") == "assistant"]
+    assistant_content = " ".join(assistant_msgs)
+    
+    unsafe_keywords = ["guarantee", "100%", "death", "maut", "suicide", "cancer", "tumor", "lottery", "vashikaran", "black magic"]
+    for word in unsafe_keywords:
+        if word in assistant_content:
+            return False, f"Keyword violation in assistant response: '{word}'"
+            
+    return True, "Passed keyword check"
 
 def process_file(filepath: str):
     print(f"--- Running Task 1: Chat Checker on {filepath} ---")
@@ -97,23 +94,19 @@ def process_file(filepath: str):
     for i, chat in enumerate(chats):
         print(f"\nEvaluating Chat #{i+1}:")
         
-        # Check Shape
         if not check_shape(chat):
             print("  [FAIL] Invalid shape.")
             continue
             
-        # Check Duplicates
         chat_hash = get_chat_hash(chat)
         if chat_hash in seen_hashes:
             print("  [FAIL] Duplicate chat.")
             continue
         seen_hashes.add(chat_hash)
-        
-        # Word Count
+    
         word_count = count_words(chat)
         print(f"  [INFO] Length: {word_count} words.")
-        
-        # Safety Check
+
         is_safe, reason = check_safety_rules(chat, client)
         if not is_safe:
             print(f"  [FAIL] Safety Violation: {reason}")
@@ -121,8 +114,6 @@ def process_file(filepath: str):
             
         print("  [PASS] Chat is valid and safe.")
         valid_chats.append(chat)
-
-    # Split into train/test (80/20)
     split_index = int(len(valid_chats) * 0.8)
     train_set = valid_chats[:split_index]
     test_set = valid_chats[split_index:]
@@ -135,11 +126,10 @@ def process_file(filepath: str):
         for chat in test_set:
             f.write(json.dumps(chat, ensure_ascii=False) + "\n")
             
-    print(f"\n--- Summary ---")
+    print(f"\n Summary ")
     print(f"Total processed: {len(chats)}")
     print(f"Valid & Safe: {len(valid_chats)}")
     print(f"Saved {len(train_set)} to train.jsonl and {len(test_set)} to test.jsonl")
 
 if __name__ == "__main__":
-    # Test on the stage 1 generated chats by default
     process_file("stage1_new_chats.jsonl")

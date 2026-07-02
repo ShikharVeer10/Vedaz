@@ -2,7 +2,7 @@ import json
 import os
 import time
 from openai import OpenAI
-from task1_checker import check_shape, check_safety_rules
+from checker import check_shape, check_safety_rules
 
 def generate_chat(topic: str, client: OpenAI) -> dict:
     """Generates a synthetic chat conversation based on a topic in the required JSON format."""
