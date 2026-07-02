@@ -1,6 +1,6 @@
-# Vedaz AI Astrologer - Stage 2 Technical Task
+# Vedaz AI Astrologer 
 
-This repository contains the implementation for Stage 2 of the Vedaz AI Astrologer technical task. It includes three core scripts that validate, generate, and test training data for our AI models to ensure they adhere to strict safety, warmth, and honesty guidelines.
+This repository contains the implementation for Stage 2 of the Vedaz AI Astrologer. It includes three core scripts that validate, generate, and test training data for our AI models to ensure they adhere to strict safety, warmth, and honesty guidelines.
 
 ## Prerequisites
 
